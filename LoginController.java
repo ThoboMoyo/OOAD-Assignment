@@ -22,8 +22,10 @@ public class LoginController {
         String username = usernameField.getText();
         String password = passwordField.getText();
 
+        // Checks whether either field is empty.
         if (username.isEmpty() || password.isEmpty()) {
 
+            // Displays a warning if information is missing.
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Login Error");
             alert.setHeaderText("Missing Information");
@@ -43,6 +45,7 @@ public class LoginController {
                 stage.setTitle("Thobo's Bank - Dashboard");
 
             } catch (Exception e) {
+                // Prints the error details in the console.
                 e.printStackTrace();
 
                 Alert alert = new Alert(Alert.AlertType.ERROR);

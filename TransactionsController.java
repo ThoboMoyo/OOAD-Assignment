@@ -8,6 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.stage.Stage;
+import model.Transaction;
 
 import java.sql.SQLException;
 
@@ -19,6 +20,7 @@ public class TransactionsController {
     @FXML
     public void initialize() {
 
+        // Creates the ID column and displays each transaction's ID.
         TableColumn<Transaction, String> idColumn =
             new TableColumn<>("ID");
 

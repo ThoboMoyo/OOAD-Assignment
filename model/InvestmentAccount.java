@@ -1,3 +1,4 @@
+package model;
 public class InvestmentAccount extends Account implements InterestBearing {
 
     private double InterestRate = 0.05;

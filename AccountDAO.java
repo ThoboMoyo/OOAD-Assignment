@@ -1,4 +1,7 @@
-
+import model.Account;
+import model.SavingsAccount;
+import model.InvestmentAccount;
+import model.ChequeAccount;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -6,13 +9,16 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+// Handles database operations for bank accounts.
 public class AccountDAO {
 
+    // CREATE: Inserts a new account into the database.
     public void insertAccount(Account account, int customerID)
             throws SQLException {
 
         String accountType;
 
+        // Identifies the account type using polymorphism and instanceof
         if (account instanceof SavingsAccount) {
             accountType = "Savings";
         } else if (account instanceof InvestmentAccount) {
@@ -29,6 +35,7 @@ public class AccountDAO {
             VALUES (?, ?, ?, ?, ?)
             """;
 
+        // Opens a database connection and prepares the SQL statement
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement =
                  connection.prepareStatement(sql)) {
@@ -46,6 +53,7 @@ public class AccountDAO {
         }
     }
 
+    // READ: Retrieves and displays all accounts in the console.
     public void displayAccounts() throws SQLException {
 
         String sql = "SELECT * FROM Accounts";
@@ -77,6 +85,7 @@ public class AccountDAO {
         }
     }
 
+    // READ: Retrieves accounts and converts them into Java objects.
     public List<Account> getAccounts() throws SQLException {
     List<Account> accounts = new ArrayList<>();
 
@@ -120,79 +129,80 @@ public class AccountDAO {
     return accounts;
 }
 
-public void depositAndRecord(String accountNumber, double amount)
-        throws SQLException {
+    // Updates an account balance and records the deposit as one operation.
+    public void depositAndRecord(String accountNumber, double amount)
+            throws SQLException {
 
-    if (amount <= 0 || !Double.isFinite(amount)) {
-        throw new IllegalArgumentException("Invalid deposit amount.");
-    }
+        if (amount <= 0 || !Double.isFinite(amount)) {
+            throw new IllegalArgumentException("Invalid deposit amount.");
+        }
 
-    String updateSQL =
-        "UPDATE Accounts SET Balance = Balance + ? WHERE AccountNumber = ?";
+        String updateSQL =
+            "UPDATE Accounts SET Balance = Balance + ? WHERE AccountNumber = ?";
 
-    String insertSQL = """
-        INSERT INTO Transactions (AccountNumber, TransactionType, Amount)
-        VALUES (?, 'Deposit', ?)
-        """;
+        String insertSQL = """
+            INSERT INTO Transactions (AccountNumber, TransactionType, Amount)
+            VALUES (?, 'Deposit', ?)
+            """;
 
-    try (Connection connection = DBConnection.getConnection()) {
+        try (Connection connection = DBConnection.getConnection()) {
 
-        connection.setAutoCommit(false);
+            connection.setAutoCommit(false);
 
-        try {
-            // Update account balance
-            try (PreparedStatement update =
-                     connection.prepareStatement(updateSQL)) {
+            try {
+                // Update account balance
+                try (PreparedStatement update =
+                        connection.prepareStatement(updateSQL)) {
 
-                update.setDouble(1, amount);
-                update.setString(2, accountNumber);
+                    update.setDouble(1, amount);
+                    update.setString(2, accountNumber);
 
-                int rowsUpdated = update.executeUpdate();
+                    int rowsUpdated = update.executeUpdate();
 
-                if (rowsUpdated == 0) {
-                    throw new SQLException("Account not found.");
+                    if (rowsUpdated == 0) {
+                        throw new SQLException("Account not found.");
+                    }
                 }
+
+                // Record the transaction
+                try (PreparedStatement insert =
+                        connection.prepareStatement(insertSQL)) {
+
+                    insert.setString(1, accountNumber);
+                    insert.setDouble(2, amount);
+
+                    insert.executeUpdate();
+                }
+
+                connection.commit();
+
+                System.out.println("Deposit and transaction saved successfully!");
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
             }
-
-            // Record the transaction
-            try (PreparedStatement insert =
-                     connection.prepareStatement(insertSQL)) {
-
-                insert.setString(1, accountNumber);
-                insert.setDouble(2, amount);
-
-                insert.executeUpdate();
-            }
-
-            connection.commit();
-
-            System.out.println("Deposit and transaction saved successfully!");
-
-        } catch (SQLException e) {
-            connection.rollback();
-            throw e;
         }
     }
-}
 
+    // DELETE: Removes an account from the database using its account number.
+    public void deleteAccount(String accountNumber) throws SQLException {
 
-public void deleteAccount(String accountNumber) throws SQLException {
+        String sql = "DELETE FROM Accounts WHERE AccountNumber = ?";
 
-    String sql = "DELETE FROM Accounts WHERE AccountNumber = ?";
+        try (Connection connection = DBConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
 
-    try (Connection connection = DBConnection.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, accountNumber);
 
-        statement.setString(1, accountNumber);
+            int rowsDeleted = statement.executeUpdate();
 
-        int rowsDeleted = statement.executeUpdate();
+            if (rowsDeleted == 0) {
+                throw new SQLException("Account not found.");
+            }
 
-        if (rowsDeleted == 0) {
-            throw new SQLException("Account not found.");
+            System.out.println("Account deleted successfully!");
         }
-
-        System.out.println("Account deleted successfully!");
     }
-}
 
 }

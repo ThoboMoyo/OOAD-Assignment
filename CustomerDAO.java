@@ -4,9 +4,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import model.Customer;
 
+// Handles database operations for customers.
 public class CustomerDAO {
 
+    // CREATE: Inserts a new customer into the database.
     public void insertCustomer(Customer customer, String employmentStatus,
                                String companyName, String companyAddress)
                                throws SQLException {
@@ -18,6 +21,7 @@ public class CustomerDAO {
             VALUES (?, ?, ?, ?, ?, ?)
             """;
 
+        // Opens a database connection and prepares the SQL statement.
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
@@ -34,6 +38,7 @@ public class CustomerDAO {
         }
     }
 
+    // READ: Retrieves and displays all customers in the console.
     public void displayCustomers() throws SQLException {
 
         String sql = "SELECT * FROM Customers";
@@ -62,6 +67,7 @@ public class CustomerDAO {
         }
     }
 
+    // READ: Retrieves customers and returns them as a Java list.
     public List<Customer> getCustomers() throws SQLException {
     List<Customer> customers = new ArrayList<>();
 
@@ -85,58 +91,58 @@ public class CustomerDAO {
     return customers;
 }
 
+    // UPDATE: Changes an existing customer's details using their ID.
+    public void updateCustomer(int customerID, Customer customer,
+                            String employmentStatus,
+                            String companyName,
+                            String companyAddress) throws SQLException {
 
-public void updateCustomer(int customerID, Customer customer,
-                           String employmentStatus,
-                           String companyName,
-                           String companyAddress) throws SQLException {
+        String sql = """
+            UPDATE Customers
+            SET FirstName = ?, Surname = ?, Address = ?,
+                EmploymentStatus = ?, CompanyName = ?, CompanyAddress = ?
+            WHERE CustomerID = ?
+            """;
 
-    String sql = """
-        UPDATE Customers
-        SET FirstName = ?, Surname = ?, Address = ?,
-            EmploymentStatus = ?, CompanyName = ?, CompanyAddress = ?
-        WHERE CustomerID = ?
-        """;
+        try (Connection connection = DBConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
 
-    try (Connection connection = DBConnection.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, customer.getFirstname());
+            statement.setString(2, customer.getSurname());
+            statement.setString(3, customer.getAddress());
+            statement.setString(4, employmentStatus);
+            statement.setString(5, companyName);
+            statement.setString(6, companyAddress);
+            statement.setInt(7, customerID);
 
-        statement.setString(1, customer.getFirstname());
-        statement.setString(2, customer.getSurname());
-        statement.setString(3, customer.getAddress());
-        statement.setString(4, employmentStatus);
-        statement.setString(5, companyName);
-        statement.setString(6, companyAddress);
-        statement.setInt(7, customerID);
+            int rowsUpdated = statement.executeUpdate();
 
-        int rowsUpdated = statement.executeUpdate();
+            if (rowsUpdated == 0) {
+                throw new SQLException("Customer not found.");
+            }
 
-        if (rowsUpdated == 0) {
-            throw new SQLException("Customer not found.");
+            System.out.println("Customer updated successfully!");
         }
-
-        System.out.println("Customer updated successfully!");
     }
-}
 
+    // DELETE: Removes a customer from the database using their ID.
+    public void deleteCustomer(int customerID) throws SQLException {
 
-public void deleteCustomer(int customerID) throws SQLException {
+        String sql = "DELETE FROM Customers WHERE CustomerID = ?";
 
-    String sql = "DELETE FROM Customers WHERE CustomerID = ?";
+        try (Connection connection = DBConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
 
-    try (Connection connection = DBConnection.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, customerID);
 
-        statement.setInt(1, customerID);
+            int rowsDeleted = statement.executeUpdate();
 
-        int rowsDeleted = statement.executeUpdate();
+            if (rowsDeleted == 0) {
+                throw new SQLException("Customer not found.");
+            }
 
-        if (rowsDeleted == 0) {
-            throw new SQLException("Customer not found.");
+            System.out.println("Customer deleted successfully!");
         }
-
-        System.out.println("Customer deleted successfully!");
     }
-}
 
 }

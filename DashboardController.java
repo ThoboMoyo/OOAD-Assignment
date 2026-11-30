@@ -1,4 +1,8 @@
-
+import model.Account;
+import model.Transaction;
+import model.SavingsAccount;
+import model.InvestmentAccount;
+import model.ChequeAccount;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -16,8 +20,10 @@ import javafx.stage.Stage;
 import java.util.Optional;
 import java.sql.SQLException;
 
+// Controls the dashboard and handles banking operations.
 public class DashboardController {
 
+    // Connects Java variables to elements in Dashboard.fxml.
     @FXML
     private Label totalBalanceLabel;
 
@@ -30,6 +36,7 @@ public class DashboardController {
     @FXML
     private TableView<Transaction> transactionTable;
 
+    // Runs automatically when the dashboard is loaded.
     @FXML
     public void initialize() {
         setupTransactionTable();
@@ -37,11 +44,13 @@ public class DashboardController {
         refreshTransactions();
     }
 
+    // Creates and configures the transaction table columns.
     private void setupTransactionTable() {
 
         TableColumn<Transaction, String> idColumn =
             new TableColumn<>("Transaction ID");
 
+        // Retrieves the transaction ID for each row.
         idColumn.setCellValueFactory(data ->
             new SimpleStringProperty(
                 String.valueOf(data.getValue().getTransactionID())
@@ -51,6 +60,7 @@ public class DashboardController {
         TableColumn<Transaction, String> accountColumn =
             new TableColumn<>("Account");
 
+        // Retrieves the account number.
         accountColumn.setCellValueFactory(data ->
             new SimpleStringProperty(
                 data.getValue().getAccountNumber()
@@ -60,6 +70,7 @@ public class DashboardController {
         TableColumn<Transaction, String> typeColumn =
             new TableColumn<>("Type");
 
+        // Retrieves the transaction type.
         typeColumn.setCellValueFactory(data ->
             new SimpleStringProperty(
                 data.getValue().getTransactionType()
@@ -69,41 +80,49 @@ public class DashboardController {
         TableColumn<Transaction, String> amountColumn =
             new TableColumn<>("Amount");
 
+        // Displays the transaction amount in BWP currency format.
         amountColumn.setCellValueFactory(data ->
             new SimpleStringProperty(
                 String.format("BWP %.2f", data.getValue().getAmount())
             )
         );
 
+        // Sets the width of each column.
         idColumn.setPrefWidth(120);
         accountColumn.setPrefWidth(120);
         typeColumn.setPrefWidth(120);
         amountColumn.setPrefWidth(140);
 
+        // Adds all columns to the transaction table.
         transactionTable.getColumns().setAll(
             idColumn, accountColumn, typeColumn, amountColumn
         );
     }
 
+    // Calculates and updates the dashboard information.
     private void refreshDashboard() {
 
         double totalBalance = 0;
         int savingsCount = 0;
         int investmentCount = 0;
 
+        // Loops through all accounts belonging to the customer.
         for (Account account : BankData.customer.getAccount()) {
 
             totalBalance += account.getBalance();
 
+            // Counts savings accounts.
             if (account instanceof SavingsAccount) {
                 savingsCount++;
             }
 
+            // Counts investment accounts.
             if (account instanceof InvestmentAccount) {
                 investmentCount++;
             }
         }
 
+        // Updates the dashboard labels.
         totalBalanceLabel.setText(
             String.format("BWP %.2f", totalBalance)
         );
@@ -112,6 +131,7 @@ public class DashboardController {
         investmentCountLabel.setText(String.valueOf(investmentCount));
     }
 
+    // Refreshes the transaction table using the stored transaction list.
     private void refreshTransactions() {
 
         transactionTable.setItems(
@@ -119,9 +139,11 @@ public class DashboardController {
         );
     }
 
+    // Handles deposits when the user selects the deposit option.
     @FXML
     private void handleDeposit() {
 
+        // Allows the user to choose which account to deposit into.
         ChoiceDialog<String> accountDialog = new ChoiceDialog<>(
             "Savings - SA123",
             "Savings - SA123",
@@ -135,10 +157,12 @@ public class DashboardController {
 
         Optional<String> selectedAccount = accountDialog.showAndWait();
 
+        // Stops if the user cancels the dialog.
         if (selectedAccount.isEmpty()) {
             return;
         }
 
+        // Asks the user to enter the deposit amount.
         TextInputDialog amountDialog = new TextInputDialog();
 
         amountDialog.setTitle("Make a Deposit");
@@ -153,8 +177,10 @@ public class DashboardController {
 
         try {
 
+            // Converts the entered amount from String to double.
             double amount = Double.parseDouble(enteredAmount.get());
 
+            // Checks that the amount is a valid positive number.
             if (!Double.isFinite(amount) || amount <= 0) {
                 showAlert("Invalid Amount",
                     "Please enter a valid amount greater than zero.");
@@ -163,6 +189,7 @@ public class DashboardController {
 
             Account account = null;
 
+            // Identifies the account selected by the user.
             switch (selectedAccount.get()) {
 
                 case "Savings - SA123":
@@ -180,7 +207,7 @@ public class DashboardController {
 
             if (account != null) {
 
-                // Save deposit and transaction to SQL Server
+                // Saves the deposit and transaction to SQL Server.
                 AccountDAO accountDAO = new AccountDAO();
 
                 accountDAO.depositAndRecord(
@@ -188,15 +215,15 @@ public class DashboardController {
                     amount
                 );
 
-                // Update the in-memory account after database success
+                // Updates the account balance in memory after database success.
                 account.deposit(amount);
 
-                // Reload transaction history from SQL Server
+                // Reloads transaction history from SQL Server.
                 TransactionDAO transactionDAO = new TransactionDAO();
 
                 BankData.transactions = transactionDAO.getTransactions();
 
-                // Refresh dashboard
+                // Updates the dashboard and transaction table.
                 refreshDashboard();
                 refreshTransactions();
 
@@ -210,11 +237,13 @@ public class DashboardController {
 
         } catch (NumberFormatException e) {
 
+            // Handles amounts that cannot be converted into numbers.
             showAlert("Invalid Input",
                 "Please enter a valid numerical amount.");
 
         } catch (SQLException e) {
 
+            // Handles database errors.
             e.printStackTrace();
 
             showAlert("Database Error",
@@ -222,6 +251,7 @@ public class DashboardController {
         }
     }
 
+    // Handles withdrawals from eligible accounts.
     @FXML
     private void handleWithdrawal() {
 
@@ -242,12 +272,14 @@ public class DashboardController {
             return;
         }
 
+        // Prevents withdrawals from savings accounts.
         if (selectedAccount.get().equals("Savings - SA123")) {
             showAlert("Withdrawal Not Allowed",
                 "Withdrawals are not allowed on savings accounts.");
             return;
         }
 
+        // Requests the withdrawal amount.
         TextInputDialog amountDialog = new TextInputDialog();
 
         amountDialog.setTitle("Make a Withdrawal");
@@ -264,6 +296,7 @@ public class DashboardController {
 
             double amount = Double.parseDouble(enteredAmount.get());
 
+            // Validates the withdrawal amount.
             if (!Double.isFinite(amount) || amount <= 0) {
                 showAlert("Invalid Amount",
                     "Please enter a valid amount greater than zero.");
@@ -272,6 +305,7 @@ public class DashboardController {
 
             Account account = null;
 
+            // Identifies the selected account.
             switch (selectedAccount.get()) {
 
                 case "Investment - IA123":
@@ -287,14 +321,17 @@ public class DashboardController {
                 return;
             }
 
+            // Checks whether the account has enough money.
             if (amount > account.getBalance()) {
                 showAlert("Insufficient Funds",
                     "You do not have enough money in this account.");
                 return;
             }
 
+            // Deducts the withdrawal amount from the account balance.
             account.withdraw(amount);
 
+            // Creates a new withdrawal transaction.
             Transaction transaction = new Transaction(
                 BankData.nextTransactionID++,
                 "Withdrawal",
@@ -302,6 +339,7 @@ public class DashboardController {
                 account.getAccountNumber()
             );
 
+            // Adds the transaction to the in-memory transaction list.
             BankData.transactions.add(transaction);
 
             refreshDashboard();
@@ -321,12 +359,15 @@ public class DashboardController {
         }
     }
 
+    // Calculates and adds interest to savings and investment accounts.
     @FXML
     private void handlePayInterest() {
 
+        // Calculates and pays savings account interest.
         double savingsInterest = BankData.savings.calculateInterest();
         BankData.savings.payInterest();
 
+        // Records the savings interest payment.
         Transaction savingsTransaction = new Transaction(
             BankData.nextTransactionID++,
             "Interest",
@@ -336,9 +377,11 @@ public class DashboardController {
 
         BankData.transactions.add(savingsTransaction);
 
+        // Calculates and pays investment account interest.
         double investmentInterest = BankData.investment.calculateInterest();
         BankData.investment.payInterest();
 
+        // Records the investment interest payment.
         Transaction investmentTransaction = new Transaction(
             BankData.nextTransactionID++,
             "Interest",
@@ -348,6 +391,7 @@ public class DashboardController {
 
         BankData.transactions.add(investmentTransaction);
 
+        // Refreshes the dashboard information.
         refreshDashboard();
         refreshTransactions();
 
@@ -361,31 +405,38 @@ public class DashboardController {
         );
     }
 
+    // Opens the accounts screen.
     @FXML
     private void handleAccounts() {
         navigateTo("Accounts.fxml", "Thobo's Bank - My Accounts");
     }
 
+    // Opens the transactions screen.
     @FXML
     private void handleTransactions() {
         navigateTo("Transactions.fxml", "Thobo's Bank - Transactions");
     }
 
+    // Returns the user to the login screen.
     @FXML
     private void handleLogout() {
         navigateTo("Login.fxml", "Thobo's Bank - Login");
     }
 
+    // Reusable method for switching between application screens.
     private void navigateTo(String fxmlFile, String title) {
 
         try {
 
+            // Loads the requested FXML screen.
             Parent root = FXMLLoader.load(
                 getClass().getResource(fxmlFile)
             );
 
+            // Gets the current application window.
             Stage stage = (Stage) transactionTable.getScene().getWindow();
 
+            // Changes the displayed screen and window title.
             stage.setScene(new Scene(root));
             stage.setTitle(title);
 
@@ -398,6 +449,7 @@ public class DashboardController {
         }
     }
 
+    // Displays an information dialog to the user.
     private void showAlert(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
