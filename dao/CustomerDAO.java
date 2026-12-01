@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import model.Customer;
 import database.DBConnection;
+import model.CustomerOption;
+import model.CustomerRecord;
 
 // Handles database operations for customers.
 public class CustomerDAO {
@@ -127,6 +129,70 @@ public class CustomerDAO {
         }
     }
 
+
+    public List<CustomerOption> getCustomerOptions() throws SQLException {
+
+        List<CustomerOption> customers = new ArrayList<>();
+
+        String sql = "SELECT CustomerID, FirstName, Surname, EmploymentStatus FROM Customers";
+
+        try (Connection connection = DBConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+            ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+
+                CustomerOption customer = new CustomerOption(
+                    result.getInt("CustomerID"),
+                    result.getString("FirstName"),
+                    result.getString("Surname"),
+                    result.getString("EmploymentStatus")
+                );
+
+                customers.add(customer);
+            }
+        }
+
+        return customers;
+}
+
+
+    // Retrieves complete customer records for the management screen.
+    public List<CustomerRecord> getAllCustomerRecords() throws SQLException {
+
+        List<CustomerRecord> customers = new ArrayList<>();
+
+        String sql = """
+            SELECT CustomerID, FirstName, Surname, Address,
+                EmploymentStatus, CompanyName, CompanyAddress
+            FROM Customers
+            ORDER BY CustomerID
+            """;
+
+        try (Connection connection = DBConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql);
+            ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+
+                CustomerRecord customer = new CustomerRecord(
+                    result.getInt("CustomerID"),
+                    result.getString("FirstName"),
+                    result.getString("Surname"),
+                    result.getString("Address"),
+                    result.getString("EmploymentStatus"),
+                    result.getString("CompanyName"),
+                    result.getString("CompanyAddress")
+                );
+
+                customers.add(customer);
+            }
+        }
+
+        return customers;
+    }
+
+
     // DELETE: Removes a customer from the database using their ID.
     public void deleteCustomer(int customerID) throws SQLException {
 
@@ -144,6 +210,34 @@ public class CustomerDAO {
             }
 
             System.out.println("Customer deleted successfully!");
+        }
+    }
+
+
+    // Deletes a customer only if they have no linked bank accounts.
+    public void deleteCustomerSafely(int customerID) throws SQLException {
+
+        String sql = """
+            DELETE FROM Customers
+            WHERE CustomerID = ?
+            AND NOT EXISTS (
+                SELECT 1 FROM Accounts
+                WHERE Accounts.CustomerID = Customers.CustomerID
+            )
+            """;
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, customerID);
+
+            int rowsDeleted = statement.executeUpdate();
+
+            if (rowsDeleted == 0) {
+                throw new SQLException(
+                    "Customer not found or still has bank accounts."
+                );
+            }
         }
     }
 

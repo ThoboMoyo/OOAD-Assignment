@@ -302,6 +302,23 @@ public void withdrawAndRecord(String accountNumber, double amount)
             }
         }
 
+
+        public boolean accountExists(String accountNumber) throws SQLException {
+
+            String sql = "SELECT 1 FROM Accounts WHERE AccountNumber = ?";
+
+            try (Connection connection = DBConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                statement.setString(1, accountNumber);
+
+                try (ResultSet result = statement.executeQuery()) {
+                    return result.next();
+                }
+            }
+        }
+
+
     // DELETE: Removes an account from the database using its account number.
     public void deleteAccount(String accountNumber) throws SQLException {
 

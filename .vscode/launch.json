@@ -1,3 +1,4 @@
+
 {
     "version": "0.2.0",
     "configurations": [
@@ -7,6 +8,24 @@
             "request": "launch",
             "mainClass": "app.MainApp",
             "vmArgs": "--module-path \"C:\\javafx-sdk-26.0.1\\lib\" --add-modules javafx.controls,javafx.fxml"
+        },
+        {
+            "type": "java",
+            "name": "TransactionDAOTest",
+            "request": "launch",
+            "mainClass": "tests.TransactionDAOTest"
+        },
+        {
+            "type": "java",
+            "name": "AccountDAOTest",
+            "request": "launch",
+            "mainClass": "tests.AccountDAOTest"
+        },
+        {
+            "type": "java",
+            "name": "CustomerDAOTest",
+            "request": "launch",
+            "mainClass": "tests.CustomerDAOTest"
         },
         {
             "type": "java",

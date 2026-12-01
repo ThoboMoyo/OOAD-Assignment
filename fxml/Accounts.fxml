@@ -29,9 +29,26 @@
                         prefWidth="150.0"
                         prefHeight="40.0" />
 
+                <Button text="Manage Customers"
+                        onAction="#handleManageCustomers"
+                        prefWidth="150.0"
+                        prefHeight="40.0" />
+
+                
                 <Button text="My Accounts"
                         prefWidth="150.0"
                         prefHeight="40.0" />
+
+                <Button text="Register Customer"
+                        onAction="#handleRegisterCustomer"
+                        prefWidth="150.0"
+                        prefHeight="40.0" />
+
+                <Button text="Open Account"
+                        onAction="#handleOpenAccount"
+                        prefWidth="150.0"
+                        prefHeight="40.0" />
+
             </children>
         </VBox>
 
