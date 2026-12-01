@@ -1,8 +1,10 @@
-import model.Account;
-import model.Transaction;
-import model.SavingsAccount;
-import model.InvestmentAccount;
-import model.ChequeAccount;
+
+package controllers;
+
+import app.BankData;
+import dao.*;
+import model.*;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -328,20 +330,24 @@ public class DashboardController {
                 return;
             }
 
-            // Deducts the withdrawal amount from the account balance.
-            account.withdraw(amount);
-
-            // Creates a new withdrawal transaction.
-            Transaction transaction = new Transaction(
-                BankData.nextTransactionID++,
-                "Withdrawal",
-                amount,
-                account.getAccountNumber()
+            // Saves the withdrawal and updates the database balance.
+            AccountDAO accountDAO = new AccountDAO();
+            accountDAO.withdrawAndRecord(
+                account.getAccountNumber(), amount
             );
 
-            // Adds the transaction to the in-memory transaction list.
-            BankData.transactions.add(transaction);
+            // Updates the account balance in memory.
+            account.withdraw(amount);
 
+            // Reloads transactions from SQL Server.
+            TransactionDAO transactionDAO = new TransactionDAO();
+
+            BankData.transactions.clear();
+            BankData.transactions.addAll(
+                transactionDAO.getTransactions()
+            );
+
+            // Refreshes the dashboard.
             refreshDashboard();
             refreshTransactions();
 
@@ -356,6 +362,13 @@ public class DashboardController {
 
             showAlert("Invalid Input",
                 "Please enter a valid numerical amount.");
+
+        } catch (SQLException e) {
+
+            e.printStackTrace();
+
+            showAlert("Database Error",
+                "The withdrawal could not be saved. Please try again.");
         }
     }
 
@@ -363,46 +376,57 @@ public class DashboardController {
     @FXML
     private void handlePayInterest() {
 
-        // Calculates and pays savings account interest.
-        double savingsInterest = BankData.savings.calculateInterest();
-        BankData.savings.payInterest();
+        try {
+            AccountDAO accountDAO = new AccountDAO();
 
-        // Records the savings interest payment.
-        Transaction savingsTransaction = new Transaction(
-            BankData.nextTransactionID++,
-            "Interest",
-            savingsInterest,
-            BankData.savings.getAccountNumber()
-        );
+            // Calculate savings account interest.
+            double savingsInterest = BankData.savings.calculateInterest();
 
-        BankData.transactions.add(savingsTransaction);
+            // Save savings interest to the database.
+            if (savingsInterest > 0) {
+                accountDAO.payInterestAndRecord(
+                    BankData.savings.getAccountNumber(),
+                    savingsInterest
+                );
 
-        // Calculates and pays investment account interest.
-        double investmentInterest = BankData.investment.calculateInterest();
-        BankData.investment.payInterest();
+                // Update the in-memory savings balance.
+                BankData.savings.payInterest();
+            }
 
-        // Records the investment interest payment.
-        Transaction investmentTransaction = new Transaction(
-            BankData.nextTransactionID++,
-            "Interest",
-            investmentInterest,
-            BankData.investment.getAccountNumber()
-        );
+            // Calculate investment account interest.
+            double investmentInterest = BankData.investment.calculateInterest();
 
-        BankData.transactions.add(investmentTransaction);
+            // Save investment interest to the database.
+            if (investmentInterest > 0) {
+                accountDAO.payInterestAndRecord(
+                    BankData.investment.getAccountNumber(),
+                    investmentInterest
+                );
 
-        // Refreshes the dashboard information.
-        refreshDashboard();
-        refreshTransactions();
+                // Update the in-memory investment balance.
+                BankData.investment.payInterest();
+            }
 
-        showAlert(
-            "Interest Paid",
-            String.format(
-                "Savings interest: BWP %.2f\nInvestment interest: BWP %.2f",
-                savingsInterest,
-                investmentInterest
-            )
-        );
+            // Reload transactions from the database.
+            BankData.transactions = new TransactionDAO().getTransactions();
+
+            // Refresh dashboard information.
+            refreshDashboard();
+            refreshTransactions();
+
+            showAlert(
+                "Interest Paid",
+                String.format(
+                    "Savings interest: BWP %.2f\nInvestment interest: BWP %.2f",
+                    savingsInterest,
+                    investmentInterest
+                )
+            );
+
+        } catch (SQLException e) {
+            showAlert("Database Error", "Could not pay interest: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     // Opens the accounts screen.
@@ -428,9 +452,9 @@ public class DashboardController {
 
         try {
 
-            // Loads the requested FXML screen.
+            // Loads the requested FXML screen from the fxml folder.
             Parent root = FXMLLoader.load(
-                getClass().getResource(fxmlFile)
+                getClass().getResource("/fxml/" + fxmlFile)
             );
 
             // Gets the current application window.

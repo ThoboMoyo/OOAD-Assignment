@@ -1,4 +1,9 @@
+
+package controllers;
+
+import dao.AccountDAO;
 import model.*;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -9,7 +14,6 @@ import javafx.scene.control.Alert;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.stage.Stage;
-import model.Account;
 
 import java.sql.SQLException;
 
@@ -72,7 +76,7 @@ public class AccountsController {
             numberColumn, typeColumn, branchColumn, balanceColumn
         );
 
-        // Load the latest accounts directly from SQL Server
+        // Load the latest accounts directly from SQL Server.
         loadAccounts();
     }
 
@@ -105,8 +109,9 @@ public class AccountsController {
     private void handleDashboard() {
 
         try {
+            // Loads the dashboard from the fxml folder.
             Parent root = FXMLLoader.load(
-                getClass().getResource("Dashboard.fxml")
+                getClass().getResource("/fxml/Dashboard.fxml")
             );
 
             Stage stage = (Stage) accountsTable.getScene().getWindow();

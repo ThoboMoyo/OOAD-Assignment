@@ -1,10 +1,10 @@
-import model.Account;
-import model.Customer;
-import model.Transaction;
-import model.SavingsAccount;
-import model.InvestmentAccount;
-import model.ChequeAccount;
-import model.InterestBearing;
+package app;
+
+import model.*;
+import dao.AccountDAO;
+import dao.CustomerDAO;
+import dao.TransactionDAO;
+
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,4 +1,6 @@
 
+package controllers;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -35,8 +37,9 @@ public class LoginController {
         } else {
 
             try {
+                // Loads the dashboard from the fxml folder.
                 Parent root = FXMLLoader.load(
-                    getClass().getResource("Dashboard.fxml")
+                    getClass().getResource("/fxml/Dashboard.fxml")
                 );
 
                 Stage stage = (Stage) usernameField.getScene().getWindow();
@@ -45,6 +48,7 @@ public class LoginController {
                 stage.setTitle("Thobo's Bank - Dashboard");
 
             } catch (Exception e) {
+
                 // Prints the error details in the console.
                 e.printStackTrace();
 

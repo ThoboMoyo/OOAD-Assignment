@@ -1,3 +1,9 @@
+
+package controllers;
+
+import dao.TransactionDAO;
+import model.Transaction;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -8,7 +14,6 @@ import javafx.scene.control.Alert;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.stage.Stage;
-import model.Transaction;
 
 import java.sql.SQLException;
 
@@ -77,7 +82,7 @@ public class TransactionsController {
             amountColumn, dateColumn
         );
 
-        // Load transactions directly from SQL Server
+        // Load transactions directly from SQL Server.
         loadTransactions();
     }
 
@@ -116,11 +121,12 @@ public class TransactionsController {
         navigateTo("Accounts.fxml", "Thobo's Bank - My Accounts");
     }
 
+    // Loads FXML screens from the fxml folder.
     private void navigateTo(String fxmlFile, String title) {
 
         try {
             Parent root = FXMLLoader.load(
-                getClass().getResource(fxmlFile)
+                getClass().getResource("/fxml/" + fxmlFile)
             );
 
             Stage stage = (Stage) transactionsTable.getScene().getWindow();
@@ -130,6 +136,11 @@ public class TransactionsController {
 
         } catch (Exception e) {
             e.printStackTrace();
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Navigation Error");
+            alert.setContentText("Could not open " + fxmlFile);
+            alert.showAndWait();
         }
     }
 }

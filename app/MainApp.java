@@ -1,20 +1,24 @@
+
+package app;
+
 import model.*;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import java.sql.SQLException;
 
 public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
 
+        // Loads customer, account and transaction data from the database.
         BankData.initialiseFromDatabase();
 
+        // Loads the login screen from the fxml folder.
         Parent root = FXMLLoader.load(
-            getClass().getResource("Login.fxml")
+            getClass().getResource("/fxml/Login.fxml")
         );
 
         Scene scene = new Scene(root);
@@ -24,8 +28,6 @@ public class MainApp extends Application {
         stage.setResizable(false);
         stage.show();
     }
-
-    
 
     public static void main(String[] args) {
         launch(args);

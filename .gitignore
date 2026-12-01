@@ -1,8 +1,7 @@
 # Compiled Java files
 *.class
-*.copy
-target/
 bin/
+target/
 
 # Local IDE configuration
 .project
